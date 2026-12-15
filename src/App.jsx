@@ -6,9 +6,16 @@ function App() {
   const [difficulty, setDifficulty] = useState('easy')
   const questionCount=useRef(null)
   const introPage=useRef(null) 
+  const questionPage=useRef(null)
 
   return (
     <>
+       <main ref={questionPage} className='hidden h-screen flex-col items-center justify-center gap-10 border-black border-5 rounded-xl'>
+        <div className='flex flex-col item-center justify-center  w-full h-[50px]  pt-20 pb-5  bg-red-500 border-black border-2 rounded-xl'></div>
+        <div className='flex flex-col item-center justify-center  w-full h-[50px]  pb-30 bg-red-500 border-black border-2 rounded-xl'></div>
+        <button type='button' className='rounded-xl border-2 bg-blue-500 pr-10 pt-3 pb-3 pl-10 text-xl text-white'>Next</button>
+  
+      </main>
       <main ref={introPage} className='flex h-screen flex-col items-center justify-center gap-6'>
         <h1 className='text-center text-7xl'>
           Computing<br />
@@ -48,13 +55,11 @@ function App() {
             const jsonResponse=await fetchAPI(questionCount.current.value, difficulty)
              introPage.current.style.display="none"
              console.log(jsonResponse)
+             questionPage.current.style.display="flex"
           }}
         >
           Press Play
         </button>
-      </main>
-      <main id='questionPage'>
-  
       </main>
     </>
   )
