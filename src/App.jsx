@@ -1,18 +1,23 @@
 import { useState ,useRef} from 'react'
 import './App.css'
 import { fetchAPI } from './HttpClient'
-
+let pointer=0
 function App() {
   const [difficulty, setDifficulty] = useState('easy')
   const questionCount=useRef(null)
   const introPage=useRef(null) 
   const questionPage=useRef(null)
-
+  let  [question ,updateQuestion]=useState("")
+  const questionRef=useRef(null)
+   
   return (
     <>
        <main ref={questionPage} className='hidden h-screen flex-col items-center justify-center gap-10 border-black border-5 rounded-xl'>
-        <div className='flex flex-col item-center justify-center  w-full h-[50px]  pt-20 pb-5  bg-red-500 border-black border-2 rounded-xl'></div>
-        <div className='flex flex-col item-center justify-center  w-full h-[50px]  pb-30 bg-red-500 border-black border-2 rounded-xl'></div>
+
+        <div id='question'className='flex flex-col item-center justify-center  w-full h-[50px]  pt-20 pb-5  bg-red-500 border-black border-2 rounded-xl'>
+         <p ref={questionRef}></p>
+        </div>
+        <div className='flex flex-col item-center justify-center  w-full h-[50px]  pb-40 bg-red-500 border-black border-2 rounded-xl'></div>
         <button type='button' className='rounded-xl border-2 bg-blue-500 pr-10 pt-3 pb-3 pl-10 text-xl text-white'>Next</button>
   
       </main>
@@ -56,6 +61,11 @@ function App() {
              introPage.current.style.display="none"
              console.log(jsonResponse)
              questionPage.current.style.display="flex"
+             let questionString=jsonResponse.results[pointer].question
+            
+             questionRef.current.innerText=questionString     
+          
+
           }}
         >
           Press Play
