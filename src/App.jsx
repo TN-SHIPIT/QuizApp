@@ -8,12 +8,12 @@ function App() {
   const questionCount=useRef(null)
   const introPage=useRef(null) 
   const questionPage=useRef(null)
-  let  questionRef=useRef(null)
+  let questionRef=useRef(null)
   let option1=useRef(null)
   let option2=useRef(null)
   let option3=useRef(null)
   let option4=useRef(null)
-
+  let jsonResponse=useRef(null) 
    
   return (
     <>
@@ -72,6 +72,33 @@ function App() {
           <button
             type='button'
             className='mt-8 w-full rounded-2xl bg-cyan-400 px-6 py-3 text-lg font-bold text-indigo-950 shadow-lg transition hover:bg-cyan-300 sm:w-auto'
+            onClick={async()=>{
+              pointer+=1
+              const length=jsonResponse.results.length
+              if(pointer<length)
+              {
+                let questionString=jsonResponse.results[pointer].question
+                 questionRef.current.textContent=decodeHtmlEntities(questionString)
+                  let correctanswer=jsonResponse.results[pointer].correct_answer
+                 let incorrectAnswer1=jsonResponse.results[pointer].incorrect_answers[0]
+                 let incorrectAnswer2=jsonResponse.results[pointer].incorrect_answers[1]
+                 let incorrectAnswer3=jsonResponse.results[pointer].incorrect_answers[2]
+
+                 let result=displayAnswerFormat(correctanswer,incorrectAnswer1,incorrectAnswer2,incorrectAnswer3)
+                 option1.current.textContent=result[0]
+                 option2.current.textContent=result[1]
+                 option3.current.textContent=result[2]
+                 option4.current.textContent=result[3]
+
+              }
+              else{
+              console.log("FINISHED!")
+              pointer=0
+              }
+              
+            }
+
+            }
           >
             Next
           </button>
@@ -135,7 +162,7 @@ function App() {
               type='button'
               className='mt-2 w-full rounded-2xl bg-cyan-400 px-6 py-3 text-lg font-bold text-indigo-950 shadow-lg transition hover:bg-cyan-300'
               onClick={ async ()=> {
-                const jsonResponse=await fetchAPI(questionCount.current.value, difficulty)
+                jsonResponse=await fetchAPI(questionCount.current.value, difficulty)
                  introPage.current.style.display="none"
                  console.log(jsonResponse)
                  questionPage.current.style.display="flex"
