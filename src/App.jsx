@@ -1,10 +1,15 @@
-import { useState ,useRef} from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
-import { fetchAPI } from './HttpClient'
+import { fetchAPI, fetchQuestionCounts } from './HttpClient'
 import { decodeHtmlEntities, displayAnswerFormat } from './randomAnswersFormat'
 let pointer=0
 function App() {
   const [difficulty, setDifficulty] = useState('easy')
+  const [errorMessage, setErrorMessage] = useState('')
+  const [quizNotice, setQuizNotice] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  const [questionCounts, setQuestionCounts] = useState(null)
+  const [countError, setCountError] = useState('')
   const questionCount=useRef(null)
   const introPage=useRef(null) 
   const questionPage=useRef(null)
@@ -13,7 +18,32 @@ function App() {
   let option2=useRef(null)
   let option3=useRef(null)
   let option4=useRef(null)
-  let jsonResponse=useRef(null) 
+  const jsonResponse=useRef(null) 
+  const approximateMax = questionCounts
+    ? Math.min(50, questionCounts[difficulty])
+    : 50
+
+  useEffect(() => {
+    let isCurrent = true
+
+    fetchQuestionCounts()
+      .then((counts) => {
+        if (isCurrent) {
+          setQuestionCounts(counts)
+        }
+      })
+      .catch((error) => {
+        if (isCurrent) {
+          setCountError(
+            error instanceof Error ? error.message : 'Unable to load question availability',
+          )
+        }
+      })
+
+    return () => {
+      isCurrent = false
+    }
+  }, [])
    
   return (
     <>
@@ -25,6 +55,11 @@ function App() {
           <p className='mb-3 text-sm font-semibold uppercase tracking-[0.25em] text-cyan-300'>
             Computing Quiz
           </p>
+          {quizNotice && (
+            <p className='mb-4 text-sm text-cyan-200'>
+              {quizNotice}
+            </p>
+          )}
           <h2
             ref={questionRef}
             className='mb-8 text-2xl font-bold leading-snug text-white sm:text-3xl'
@@ -74,15 +109,15 @@ function App() {
             className='mt-8 w-full rounded-2xl bg-cyan-400 px-6 py-3 text-lg font-bold text-indigo-950 shadow-lg transition hover:bg-cyan-300 sm:w-auto'
             onClick={async()=>{
               pointer+=1
-              const length=jsonResponse.results.length
+              const length=jsonResponse.current.results.length
               if(pointer<length)
               {
-                let questionString=jsonResponse.results[pointer].question
+                let questionString=jsonResponse.current.results[pointer].question
                  questionRef.current.textContent=decodeHtmlEntities(questionString)
-                  let correctanswer=jsonResponse.results[pointer].correct_answer
-                 let incorrectAnswer1=jsonResponse.results[pointer].incorrect_answers[0]
-                 let incorrectAnswer2=jsonResponse.results[pointer].incorrect_answers[1]
-                 let incorrectAnswer3=jsonResponse.results[pointer].incorrect_answers[2]
+                  let correctanswer=jsonResponse.current.results[pointer].correct_answer
+                 let incorrectAnswer1=jsonResponse.current.results[pointer].incorrect_answers[0]
+                 let incorrectAnswer2=jsonResponse.current.results[pointer].incorrect_answers[1]
+                 let incorrectAnswer3=jsonResponse.current.results[pointer].incorrect_answers[2]
 
                  let result=displayAnswerFormat(correctanswer,incorrectAnswer1,incorrectAnswer2,incorrectAnswer3)
                  option1.current.textContent=result[0]
@@ -128,9 +163,22 @@ function App() {
                 ref={questionCount}
                 type='number'
                 min={1}
-                max={50}
+                max={approximateMax}
                 className='w-full rounded-2xl border border-white/15 bg-white/10 px-4 py-3 text-base text-white outline-none transition placeholder:text-slate-400 focus:border-cyan-300 focus:ring-2 focus:ring-cyan-300/30'
               />
+              {questionCounts ? (
+                <p className='text-xs text-slate-300'>
+                  Approximate maximum for {difficulty}: {approximateMax}. The count includes all question types, so multiple-choice availability may be lower.
+                </p>
+              ) : countError ? (
+                <p role='alert' className='text-xs text-red-300'>
+                  {countError}. You can still try up to 50 questions.
+                </p>
+              ) : (
+                <p className='text-xs text-slate-300'>
+                  Loading approximate question availability…
+                </p>
+              )}
             </div>
 
             <div className='flex flex-col gap-2'>
@@ -160,28 +208,60 @@ function App() {
 
             <button
               type='button'
-              className='mt-2 w-full rounded-2xl bg-cyan-400 px-6 py-3 text-lg font-bold text-indigo-950 shadow-lg transition hover:bg-cyan-300'
+              disabled={isLoading}
+              className='mt-2 w-full rounded-2xl bg-cyan-400 px-6 py-3 text-lg font-bold text-indigo-950 shadow-lg transition hover:bg-cyan-300 disabled:cursor-wait disabled:opacity-70'
               onClick={ async ()=> {
-                jsonResponse=await fetchAPI(questionCount.current.value, difficulty)
+                setErrorMessage('')
+                const requestedCount = Number(questionCount.current.value)
+                if (!Number.isInteger(requestedCount) || requestedCount < 1 || requestedCount > 50) {
+                  setErrorMessage('Enter a whole number between 1 and 50.')
+                  return
+                }
+                if (requestedCount > approximateMax) {
+                  setErrorMessage(
+                    `The approximate maximum for ${difficulty} is ${approximateMax}. Choose a smaller number.`,
+                  )
+                  return
+                }
+                try {
+                  setIsLoading(true)
+                  jsonResponse.current=await fetchAPI(requestedCount, difficulty)
+                  console.log(jsonResponse)
+                  setQuizNotice(
+                    jsonResponse.current.results.length < requestedCount
+                      ? `You requested ${requestedCount} questions. The API could provide ${jsonResponse.current.results.length}, so this quiz will use that amount.`
+                      : '',
+                  )
                  introPage.current.style.display="none"
-                 console.log(jsonResponse)
                  questionPage.current.style.display="flex"
-                 let questionString=jsonResponse.results[pointer].question
+                 let questionString=jsonResponse.current.results[pointer].question
                  questionRef.current.textContent=decodeHtmlEntities(questionString)
-                 let correctanswer=jsonResponse.results[pointer].correct_answer
-                 let incorrectAnswer1=jsonResponse.results[pointer].incorrect_answers[0]
-                 let incorrectAnswer2=jsonResponse.results[pointer].incorrect_answers[1]
-                 let incorrectAnswer3=jsonResponse.results[pointer].incorrect_answers[2]
+                 let correctanswer=jsonResponse.current.results[pointer].correct_answer
+                 let incorrectAnswer1=jsonResponse.current.results[pointer].incorrect_answers[0]
+                 let incorrectAnswer2=jsonResponse.current.results[pointer].incorrect_answers[1]
+                 let incorrectAnswer3=jsonResponse.current.results[pointer].incorrect_answers[2]
 
                  let result=displayAnswerFormat(correctanswer,incorrectAnswer1,incorrectAnswer2,incorrectAnswer3)
                  option1.current.textContent=result[0]
                  option2.current.textContent=result[1]
                  option3.current.textContent=result[2]
                  option4.current.textContent=result[3]
+                } catch (error) {
+                  setErrorMessage(
+                    error instanceof Error ? error.message : 'Unable to start the quiz',
+                  )
+                } finally {
+                  setIsLoading(false)
+                }
               }}
             >
-              Press Play
+              {isLoading ? 'Checking availability…' : 'Press Play'}
             </button>
+            {errorMessage && (
+              <p role='alert' className='text-sm font-medium text-red-300'>
+                {errorMessage}
+              </p>
+            )}
           </div>
         </section>
       </main>
