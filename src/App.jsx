@@ -13,6 +13,9 @@ function App() {
   const questionCount=useRef(null)
   const introPage=useRef(null) 
   const questionPage=useRef(null)
+  const [shuffleList,updateShuffle]=useState([])
+  const [answerselected,chooseOption]=useState(null)
+  const [pointerToAnswer,answerRefUpdate]=useState(null)
   let questionRef=useRef(null)
   let option1=useRef(null)
   let option2=useRef(null)
@@ -70,8 +73,15 @@ function App() {
               <input
                 type='radio'
                 name='answerOptions'
-                value='option1'
+                value={shuffleList[0]}
                 className='h-5 w-5 accent-cyan-300'
+                onChange={(e)=> {
+                let selectedValue=e.target.value
+                chooseOption(selectedValue)
+                 const  refPointer=option1
+                answerRefUpdate(refPointer)
+                }
+                }
               />
               <span ref={option1}></span>
             </label>
@@ -79,8 +89,16 @@ function App() {
               <input
                 type='radio'
                 name='answerOptions'
-                value='option2'
+                value={shuffleList[1]}
                 className='h-5 w-5 accent-cyan-300'
+                onChange={(e)=> {
+                let selectedValue=e.target.value
+                chooseOption(selectedValue)
+                 const refPointer=option2
+                answerRefUpdate(refPointer)
+                }
+                }
+
               />
               <span ref={option2}></span>
             </label>
@@ -88,8 +106,15 @@ function App() {
               <input
                 type='radio'
                 name='answerOptions'
-                value='option3'
+                value={shuffleList[2]}
                 className='h-5 w-5 accent-cyan-300'
+                onChange={(e)=> {
+                let selectedValue=e.target.value
+                chooseOption(selectedValue)
+                const refPointer=option3
+                answerRefUpdate(refPointer)
+                }
+                }
               />
               <span ref={option3}></span>
             </label>
@@ -97,8 +122,15 @@ function App() {
               <input
                 type='radio'
                 name='answerOptions'
-                value='option4'
+                value={shuffleList[3]}
                 className='h-5 w-5 accent-cyan-300'
+                onChange={(e)=> {
+                let selectedValue=e.target.value
+                chooseOption(selectedValue)
+                const refPointer=option4
+                answerRefUpdate(refPointer)
+                }
+                }
               />
               <span ref={option4}></span>
             </label>
@@ -108,32 +140,127 @@ function App() {
             type='button'
             className='mt-8 w-full rounded-2xl bg-cyan-400 px-6 py-3 text-lg font-bold text-indigo-950 shadow-lg transition hover:bg-cyan-300 sm:w-auto'
             onClick={async()=>{
-              pointer+=1
-              const length=jsonResponse.current.results.length
-              if(pointer<length)
-              {
-                let questionString=jsonResponse.current.results[pointer].question
-                 questionRef.current.textContent=decodeHtmlEntities(questionString)
-                  let correctanswer=jsonResponse.current.results[pointer].correct_answer
-                 let incorrectAnswer1=jsonResponse.current.results[pointer].incorrect_answers[0]
-                 let incorrectAnswer2=jsonResponse.current.results[pointer].incorrect_answers[1]
-                 let incorrectAnswer3=jsonResponse.current.results[pointer].incorrect_answers[2]
+              if(answerselected===null){
+               setErrorMessage("Please select the option first!")
+               return
+              }
 
-                 let result=displayAnswerFormat(correctanswer,incorrectAnswer1,incorrectAnswer2,incorrectAnswer3)
-                 option1.current.textContent=result[0]
-                 option2.current.textContent=result[1]
-                 option3.current.textContent=result[2]
-                 option4.current.textContent=result[3]
+              const label=pointerToAnswer.current.closest('label')
+              if(decodeHtmlEntities(jsonResponse.current.results[pointer].correct_answer)===answerselected){
+                label.classList.remove('bg-white/10')
+                label.classList.add('bg-green-400')
 
+                setTimeout(()=>{
+                  const card=questionPage.current.querySelector('section')
+                  const exitAnimation=card.animate(
+                    [
+                      { transform:'translateX(0) scale(1)', opacity:1 },
+                      { transform:'translateX(-70px) scale(.96)', opacity:0 },
+                    ],
+                    { duration:260, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards' },
+                  )
+
+                  setTimeout(()=>{
+                    exitAnimation.cancel()
+                    label.classList.remove('bg-green-400')
+                    label.classList.add('bg-white/10')
+
+                    pointer+=1
+                    const length=jsonResponse.current.results.length
+                    if(pointer<length)
+                    {
+                      let questionString=jsonResponse.current.results[pointer].question
+                      questionRef.current.textContent=decodeHtmlEntities(questionString)
+
+                      let correctanswer=jsonResponse.current.results[pointer].correct_answer
+                      let incorrectAnswer1=jsonResponse.current.results[pointer].incorrect_answers[0]
+                      let incorrectAnswer2=jsonResponse.current.results[pointer].incorrect_answers[1]
+                      let incorrectAnswer3=jsonResponse.current.results[pointer].incorrect_answers[2]
+                      let result=displayAnswerFormat(correctanswer,incorrectAnswer1,incorrectAnswer2,incorrectAnswer3)
+                      updateShuffle(result)
+
+                      option1.current.textContent=result[0]
+                      option2.current.textContent=result[1]
+                      option3.current.textContent=result[2]
+                      option4.current.textContent=result[3]
+                    }
+                    else{
+                      console.log("FINISHED!")
+                      pointer=0
+                    }
+
+                    const setNull=null
+                    answerRefUpdate(setNull)
+                    chooseOption(setNull)
+
+                    card.animate(
+                      [
+                        { transform:'translateX(70px) scale(.96)', opacity:0 },
+                        { transform:'translateX(0) scale(1)', opacity:1 },
+                      ],
+                      { duration:380, easing:'cubic-bezier(.16,1,.3,1)' },
+                    )
+                  },260)
+                },700)
               }
               else{
-              console.log("FINISHED!")
-              pointer=0
-              }
-              
-            }
+                label.classList.remove('bg-white/10')
+                label.classList.add('bg-red-400')
 
-            }
+                setTimeout(()=>{
+                  const card=questionPage.current.querySelector('section')
+                  const exitAnimation=card.animate(
+                    [
+                      { transform:'translateX(0) scale(1)', opacity:1 },
+                      { transform:'translateX(-70px) scale(.96)', opacity:0 },
+                    ],
+                    { duration:260, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards' },
+                  )
+
+                  setTimeout(()=>{
+                    exitAnimation.cancel()
+                    label.classList.remove('bg-red-400')
+                    label.classList.add('bg-white/10')
+
+                    pointer+=1
+                    const length=jsonResponse.current.results.length
+                    if(pointer<length)
+                    {
+                      let questionString=jsonResponse.current.results[pointer].question
+                      questionRef.current.textContent=decodeHtmlEntities(questionString)
+
+                      let correctanswer=jsonResponse.current.results[pointer].correct_answer
+                      let incorrectAnswer1=jsonResponse.current.results[pointer].incorrect_answers[0]
+                      let incorrectAnswer2=jsonResponse.current.results[pointer].incorrect_answers[1]
+                      let incorrectAnswer3=jsonResponse.current.results[pointer].incorrect_answers[2]
+                      let result=displayAnswerFormat(correctanswer,incorrectAnswer1,incorrectAnswer2,incorrectAnswer3)
+                      updateShuffle(result)
+
+                      option1.current.textContent=result[0]
+                      option2.current.textContent=result[1]
+                      option3.current.textContent=result[2]
+                      option4.current.textContent=result[3]
+                    }
+                    else{
+                      console.log("FINISHED!")
+                      pointer=0
+                    }
+
+                    const setNull=null
+                    answerRefUpdate(setNull)
+                    chooseOption(setNull)
+
+                    card.animate(
+                      [
+                        { transform:'translateX(70px) scale(.96)', opacity:0 },
+                        { transform:'translateX(0) scale(1)', opacity:1 },
+                      ],
+                      { duration:380, easing:'cubic-bezier(.16,1,.3,1)' },
+                    )
+                  },260)
+                },700)
+              }
+            }}
           >
             Next
           </button>
@@ -240,8 +367,8 @@ function App() {
                  let incorrectAnswer1=jsonResponse.current.results[pointer].incorrect_answers[0]
                  let incorrectAnswer2=jsonResponse.current.results[pointer].incorrect_answers[1]
                  let incorrectAnswer3=jsonResponse.current.results[pointer].incorrect_answers[2]
-
                  let result=displayAnswerFormat(correctanswer,incorrectAnswer1,incorrectAnswer2,incorrectAnswer3)
+                updateShuffle(result);
                  option1.current.textContent=result[0]
                  option2.current.textContent=result[1]
                  option3.current.textContent=result[2]
